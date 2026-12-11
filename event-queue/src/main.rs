@@ -73,7 +73,8 @@ fn handle_events(
 					println!("{txt}\n------\n");
 				}
 				Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-				Err(e) if e.kind() == io::ErrorKind::Interrupted => break,
+				// interrupted before reading anything: retry, a break strands the data in ET mode
+				Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
 				Err(e) => return Err(e),
 			}
 		}
