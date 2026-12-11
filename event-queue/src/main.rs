@@ -60,9 +60,11 @@ fn handle_events(
 			match streams[index].read(&mut data) {
 				Ok(n) if n == 0 => {
 					if !handled.insert(index) {
+						println!("DUP CLOSE: {index}");
 						break;
 					}
 					handled_events += 1;
+					println!("CLOSED: {index}");
 					break;
 				}
 				Ok(n) => {
