@@ -68,7 +68,6 @@ Each one is real. Fix it, then tick it.
 
 - [ ] `event-queue/src/epoll.rs:16`: `packed` is unconditional, so the layout is wrong on aarch64 (§7). The book's repo fixed this ([#5](https://github.com/PacktPublishing/Asynchronous-Programming-in-Rust/issues/5)) with `#[cfg_attr(target_arch = "x86_64", repr(packed))]`.
 - [ ] `event-queue/src/epoll.rs:81`: `EINTR` is returned as an error (§4). Ctrl-Z then `fg` kills the program with `Os { code: 4, kind: Interrupted, … }`.
-- [ ] `event-queue/src/epoll.rs:80`: `println!` runs between the failed syscall and `last_os_error()` (§7).
 - [ ] `event-queue/src/epoll.rs:65`: `epoll_create(1)` has no `CLOEXEC`, so the epfd leaks into every exec'd child. std opens every fd with `CLOEXEC`. Use `epoll_create1(EPOLL_CLOEXEC)`, as mio does.
 - [ ] `event-queue/src/main.rs:76`: on `Interrupted` the loop does `break`. The contract says `continue` (§4).
 

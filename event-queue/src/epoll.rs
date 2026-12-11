@@ -77,10 +77,11 @@ impl Poll {
 		let timeout = timeout.unwrap_or(-1);
 		let capacity = events.capacity() as c_int;
 		let len = unsafe { epoll_wait(epfd, events.as_mut_ptr(), capacity, timeout) };
-		println!("got {len} after waiting epoll");
+		// read errno first: println! makes syscalls too and may overwrite it
 		if len < 0 {
 			return Err(Error::last_os_error());
 		}
+		println!("got {len} after waiting epoll");
 		unsafe { events.set_len(len as usize) };
 		Ok(())
 	}
