@@ -42,8 +42,8 @@ unsafe extern "C" {
 }
 
 pub const EPOLL_CTL_ADD: i32 = 1;
-pub const EPOLLIN: i32 = 0x1;
-pub const EPOLLET: i32 = 1 << 31;
+pub const EPOLLIN: u32 = 0x1;
+pub const EPOLLET: u32 = 1 << 31;
 
 // https://github.com/tokio-rs/mio/blob/master/src/poll.rs
 
@@ -56,6 +56,10 @@ pub struct Registry {
 }
 
 impl Poll {
+	pub fn registry(&self) -> &Registry {
+		&self.registry
+	}
+
 	pub fn new() -> Result<Self> {
 		let fd = unsafe { epoll_create(1) };
 		if fd < 0 {
@@ -80,10 +84,10 @@ impl Poll {
 }
 
 impl Registry {
-	pub fn register(&self, source:&TcpStream, fd: c_int, events: u32) -> Result<()> {
+	pub fn register(&self, source: &TcpStream, token: usize, events: u32) -> Result<()> {
 		let mut event = epoll_event {
 			events,
-			data: epoll_data { fd },
+			data: epoll_data { u64: token as u64 },
 		};
 		let response = unsafe {
 			epoll_ctl(
