@@ -8,24 +8,25 @@ struct ThreadContext {
 	rsp: *const u8,
 }
 
+// the stack starts at the highest address and grows downwards
+// the address must be 16 byte aligned
+//
+// stack.as_mut_ptr_range().end    +------------------+
+//                                 | 0-15 bytes       |  skipped by & !15
+// top_aligned                     +------------------+
+//                                 | 8 bytes, unused  |
+// top_aligned.sub(8)              +------------------+  <- rsp when hello starts
+//                                 | address of hello |  <- entry_ptr.write(hello)
+// entry_ptr = top_aligned.sub(16) +------------------+  <- rsp after "mov rsp, [{0}]"
+//                                 |                  |
+//                                 | free space       |
+//                                 | hello's stack    |
+//                                 |        |         |
+//                                 |        v         |
+// stack.as_mut_ptr_range().start  +------------------+
+
 fn main() {
 	let mut stack = vec![0_u8; STACK_SIZE];
-	// the stack starts at the highest address and grows downwards
-	// the address must be 16 byte aligned
-	//
-	// stack.as_mut_ptr_range().end    +------------------+
-	//                                 | 0-15 bytes       |  skipped by & !15
-	// top_aligned                     +------------------+
-	//                                 | 8 bytes, unused  |
-	// top_aligned.sub(8)              +------------------+  <- rsp when hello starts
-	//                                 | address of hello |  <- entry_ptr.write(hello)
-	// entry_ptr = top_aligned.sub(16) +------------------+  <- rsp after "mov rsp, [{0}]"
-	//                                 |                  |
-	//                                 | free space       |
-	//                                 | hello's stack    |
-	//                                 |        |         |
-	//                                 |        v         |
-	// stack.as_mut_ptr_range().start  +------------------+
 
 	let top_aligned = stack.as_mut_ptr_range().end.map_addr(|a| a & !15);
 
