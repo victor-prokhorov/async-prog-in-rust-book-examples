@@ -5,10 +5,12 @@ No crates. No runtime. Just the syscalls tokio stands on.
 
 - **`raw-syscall/`**: `write(2)` without libc, in four registers and one `syscall`. x86_64 Linux.
 - **`event-queue/`**: epoll from scratch, shaped like mio. `Poll` wraps `epoll_wait`, `Registry` wraps `epoll_ctl`, and the token travels in `data.u64`.
+- **`stack-switch/`**: the seed of a green thread. Point `rsp` at a heap buffer, `ret` into a function nobody called. x86_64 System V.
 
 ```sh
 cargo run --manifest-path raw-syscall/Cargo.toml
 cargo run --manifest-path event-queue/Cargo.toml   # needs delayserver on :8080
+cargo run --manifest-path stack-switch/Cargo.toml  # spins forever: Ctrl-C
 ```
 
 [`delayserver`](https://github.com/PacktPublishing/Asynchronous-Programming-in-Rust/tree/main/delayserver) lives in the book's repo: `cargo install --path delayserver && delayserver`.
@@ -65,3 +67,38 @@ loop {
 ## In one line
 
 Register non-blocking fds with a token, sleep in `epoll_wait`, retry `EINTR`, map tokens to state and drain to `WouldBlock`. Trust no event: each one is a hint that may come twice, late, or from a ghost.
+
+## The stack switch: what gets you fired for not knowing
+
+Two instructions, and you have the core of every green thread runtime. This is what you're expected to know
+before anyone lets you touch one.
+
+```rust
+// unsafe elided
+#[repr(C)] struct ThreadContext { rsp: *const u8 }                       // §1, §7
+
+let mut stack = vec![0_u8; STACK_SIZE];                                  // §5, §6
+let top_aligned = stack.as_mut_ptr_range().end.map_addr(|a| a & !15);    // §2, §3
+let entry_ptr = top_aligned.sub(16);                                     // §3
+entry_ptr.cast::<extern "C" fn() -> !>().write(hello);                   // §2, §7
+let ctx = ThreadContext { rsp: entry_ptr };
+asm!("mov rsp, [{0}]", "ret", in(reg) &ctx, options(noreturn));          // §2, §4, §7
+```
+
+**§1 A thread is a stack and a set of registers.** Nothing more. `rip` says what runs next, `rsp` says where its stack is. Save them and the thread is paused; load them and it resumes. `ThreadContext` only needs `rsp`, because the next `rip` is waiting on the stack. The kernel does the same thing to switch OS threads. Doing it yourself skips the syscall and the scheduler.
+
+**§2 The stack grows down, `call` pushes, `ret` pops.** `push` subtracts 8 from `rsp`, then writes. `call` pushes the return address and jumps. `ret` is the reverse: `rip = [rsp]`, then `rsp += 8`. It never checks that a `call` happened, so plant an address and `ret` takes you there. That's how you start a thread. It's also how return-oriented exploits work, and why CPUs grew shadow stacks.
+
+**§3 The ABI is a contract between functions, not a CPU rule.** On x86_64 System V, `rsp` is a multiple of 16 before a `call`, so `rsp % 16 == 8` on function entry. The compiler relies on it to place SSE values with `movaps`, which faults on a misaligned address. The CPU itself doesn't mind a misaligned `push` or `ret`, so a broken stack can run for a long time before it crashes.
+
+**§4 Caller-saved, callee-saved.** A function may trash `rax`, `rcx`, `rdx`, `rsi`, `rdi`, `r8` to `r11` and every `xmm`. It must give back `rbx`, `rbp`, `r12` to `r15` and `rsp`. A cooperative switch looks like a function call, so the compiler has already spilled the first group and you save only the second. That's why a green thread switch is cheap. Preemption can strike between any two instructions, so it must save everything. This example never comes back, so it saves nothing.
+
+**§5 A stack is just memory; the safety around it is the OS's.** OS thread stacks are `mmap`ed, get physical pages only when touched, and end in a guard page that turns overflow into a fault. A `Vec` has no guard page: overflow lands in the next allocation, in silence. Size is the classic trade-off. Rust threads get 2 MiB by default, goroutines start at 2 KiB and grow.
+
+**§6 A live stack can't move.** It's full of absolute addresses into itself: saved frame pointers, references to locals. Go can copy a stack because its compiler tracks every pointer into it. rustc doesn't, so the buffer stays put until the thread is done. `Pin` exists for the same reason: a future can hold references into itself.
+
+**§7 The compiler can't see inside `asm!`.** It believes what you declare. `noreturn` promises that control never comes back. `extern "C"` fixes the calling convention, because Rust's own is unspecified. `repr(C)` fixes the field order, because the assembly reads `[ctx + offset]`. `-> !` says `hello` has no caller to return to: its `ret` would pop zeros and jump to address 0.
+
+**§8 Stackful or stackless, and why Rust chose the second.** This is stackful: each task owns a stack and can suspend at any call depth. An `async fn` is stackless: it compiles to a state machine that holds only what lives across an `.await`, and it can suspend only there. Stackful gives you ordinary-looking code and no function colouring, but costs a stack per task and needs a runtime. Rust had green threads and removed them before 1.0 for that reason. Either way, one blocking call stalls every task on that OS thread. So a runtime needs both halves: a way to pause a task, and epoll to know when to wake it.
+
+**In one line:** a thread is a stack plus registers, so switching means saving the callee-saved ones, swapping `rsp` and letting `ret` pick up where the other thread left off. Rust async gets the same pause from a state machine, without the stack.
