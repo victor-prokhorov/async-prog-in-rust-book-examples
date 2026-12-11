@@ -5,7 +5,8 @@ use std::os::fd::AsRawFd;
 
 // https://github.com/rust-lang/libc/blob/main/src/unix/linux_like/mod.rs
 
-#[repr(C, packed)]
+// never packed: an align-1 union would pull the struct down to 12 bytes on aarch64 too
+#[repr(C)]
 pub union epoll_data {
 	pub ptr: *mut c_void,
 	pub fd: c_int,
@@ -13,7 +14,10 @@ pub union epoll_data {
 	pub u64: u64,
 }
 
-#[repr(C, packed)]
+// https://github.com/torvalds/linux/blob/master/include/uapi/linux/eventpoll.h
+// packed on x86_64 only: 12 bytes there, 16 on aarch64 where data is 8-aligned
+#[repr(C)]
+#[cfg_attr(target_arch = "x86_64", repr(packed))]
 pub struct epoll_event {
 	pub events: u32,
 	pub data: epoll_data,

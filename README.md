@@ -62,12 +62,6 @@ loop {
 
 **§7 The ABI is byte-exact.** `epoll_event` is `packed` on x86_64 only: 12 bytes there, 16 on aarch64. Pack it on aarch64 and the kernel writes 16-byte entries into 12-byte slots. You get garbage tokens, and once more than ¾ of the capacity fills, a heap overflow. `data` is 8 bytes the kernel never reads: store a token, not a pointer, and read back the union field you wrote. On a negative return, read errno before anything else runs, `println!` included.
 
-## Known defects
-
-Each one is real. Fix it, then tick it.
-
-- [ ] `event-queue/src/epoll.rs:16`: `packed` is unconditional, so the layout is wrong on aarch64 (§7). The book's repo fixed this ([#5](https://github.com/PacktPublishing/Asynchronous-Programming-in-Rust/issues/5)) with `#[cfg_attr(target_arch = "x86_64", repr(packed))]`.
-
 ## In one line
 
 Register non-blocking fds with a token, sleep in `epoll_wait`, retry `EINTR`, map tokens to state and drain to `WouldBlock`. Trust no event: each one is a hint that may come twice, late, or from a ghost.
