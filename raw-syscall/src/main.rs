@@ -41,5 +41,7 @@ fn raw_syscall(message: &str) {
 		out("rdi") _,
 		lateout("rsi") _,
 		lateout("rdx") _,
+		out("rcx") _,		// syscall stores rip here
+		out("r11") _,		// and rflags here
 	)}
 }

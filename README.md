@@ -71,7 +71,6 @@ Each one is real. Fix it, then tick it.
 - [ ] `event-queue/src/epoll.rs:80`: `println!` runs between the failed syscall and `last_os_error()` (§7).
 - [ ] `event-queue/src/epoll.rs:65`: `epoll_create(1)` has no `CLOEXEC`, so the epfd leaks into every exec'd child. std opens every fd with `CLOEXEC`. Use `epoll_create1(EPOLL_CLOEXEC)`, as mio does.
 - [ ] `event-queue/src/main.rs:76`: on `Interrupted` the loop does `break`. The contract says `continue` (§4).
-- [ ] `raw-syscall/src/main.rs:34`: `syscall` overwrites `rcx` (with rip) and `r11` (with rflags), and the asm declares neither. That is UB that happens to work. Add `out("rcx") _, out("r11") _`. The book has the same bug.
 
 ## In one line
 
