@@ -67,7 +67,6 @@ loop {
 Each one is real. Fix it, then tick it.
 
 - [ ] `event-queue/src/epoll.rs:16`: `packed` is unconditional, so the layout is wrong on aarch64 (§7). The book's repo fixed this ([#5](https://github.com/PacktPublishing/Asynchronous-Programming-in-Rust/issues/5)) with `#[cfg_attr(target_arch = "x86_64", repr(packed))]`.
-- [ ] `event-queue/src/epoll.rs:65`: `epoll_create(1)` has no `CLOEXEC`, so the epfd leaks into every exec'd child. std opens every fd with `CLOEXEC`. Use `epoll_create1(EPOLL_CLOEXEC)`, as mio does.
 
 ## In one line
 

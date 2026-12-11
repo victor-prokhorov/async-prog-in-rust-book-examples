@@ -25,9 +25,9 @@ pub struct epoll_event {
 
 unsafe extern "C" {
 	// https://man7.org/linux/man-pages/man2/epoll_create.2.html
-	// epoll_create() returns a file descriptor referring to the new epoll instance
-	// the size argument is ignored, but must be greater than zero
-	pub fn epoll_create(size: c_int) -> c_int;
+	// epoll_create1() returns a file descriptor referring to the new epoll instance
+	// it is epoll_create() without the obsolete size argument, plus flags
+	pub fn epoll_create1(flags: c_int) -> c_int;
 
 	// https://man7.org/linux/man-pages/man2/epoll_wait.2.html
 	// specifying a timeout of -1 causes epoll_wait() to block indefinitely
@@ -41,6 +41,7 @@ unsafe extern "C" {
 	pub fn close(fd: c_int) -> c_int;
 }
 
+pub const EPOLL_CLOEXEC: i32 = 0x80000;	// O_CLOEXEC: close the epfd on exec, like every fd std opens
 pub const EPOLL_CTL_ADD: i32 = 1;
 pub const EPOLLIN: u32 = 0x1;
 pub const EPOLLET: u32 = 1 << 31;
@@ -62,7 +63,7 @@ impl Poll {
 
 	pub fn new() -> Result<Self> {
 		println!("creating new epoll");
-		let fd = unsafe { epoll_create(1) };
+		let fd = unsafe { epoll_create1(EPOLL_CLOEXEC) };
 		if fd < 0 {
 			return Err(Error::last_os_error());
 		}
