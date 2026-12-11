@@ -18,7 +18,9 @@ fn main() -> Result<()> {
 		let mut stream = TcpStream::connect(&addr)?;
 		stream.set_nonblocking(true)?;
 		stream.write_all(request.as_bytes())?;
-		poll.registry().register(&stream, i, EPOLLIN | EPOLLET)?;
+		// notify when fd is readable in edge-triggered mode (default is level-triggered)
+		let flag = EPOLLIN | EPOLLET;
+		poll.registry().register(&stream, i, flag)?;
 		streams.push(stream);
 	}
 	

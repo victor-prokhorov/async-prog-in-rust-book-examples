@@ -61,6 +61,7 @@ impl Poll {
 	}
 
 	pub fn new() -> Result<Self> {
+		println!("creating new epoll");
 		let fd = unsafe { epoll_create(1) };
 		if fd < 0 {
 			return Err(Error::last_os_error());
@@ -71,10 +72,12 @@ impl Poll {
 	}
 
 	pub fn poll(&mut self, events: &mut Vec<epoll_event>, timeout: Option<i32>) -> Result<()> {
+		println!("polling epfd");
 		let epfd = self.registry.fd;
 		let timeout = timeout.unwrap_or(-1);
 		let capacity = events.capacity() as c_int;
 		let len = unsafe { epoll_wait(epfd, events.as_mut_ptr(), capacity, timeout) };
+		println!("got {len} after waiting epoll");
 		if len < 0 {
 			return Err(Error::last_os_error());
 		}
@@ -85,14 +88,16 @@ impl Poll {
 
 impl Registry {
 	pub fn register(&self, source: &TcpStream, token: usize, events: u32) -> Result<()> {
+		println!("registering source");
 		let mut event = epoll_event {
 			events,
 			data: epoll_data { u64: token as u64 },
 		};
+		// https://man7.org/linux/man-pages/man2/epoll_ctl.2.html
 		let response = unsafe {
 			epoll_ctl(
 				self.fd,
-				EPOLL_CTL_ADD,
+				EPOLL_CTL_ADD,		// add an entry to the interest list of the epoll file descriptor, epfd
 				source.as_raw_fd(),
 				&mut event,
 			)
