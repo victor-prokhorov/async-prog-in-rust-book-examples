@@ -28,7 +28,11 @@ fn main() -> Result<()> {
 	let mut handled_events = 0;
 	while handled_events < 5 {
 		let mut events = Vec::with_capacity(10);
-		poll.poll(&mut events, None)?;
+		match poll.poll(&mut events, None) {
+			// a caught signal, or a stop and resume (ctrl-z, fg), fails epoll_wait with EINTR
+			Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+			result => result?,
+		}
 		if events.is_empty() {
 			println!("TIMEOUT");
 			continue;
