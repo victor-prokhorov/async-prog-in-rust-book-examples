@@ -135,3 +135,31 @@ A goroutine stops running in three ways:
 That third way has a price. Our yield is a function call, so `switch` saves only the callee-saved registers. A signal can land between almost any two instructions, so Go has to save them all.
 
 Rust async is cooperative too: a task can pause only at an `.await`, so a long loop without one blocks its OS thread.
+
+### Ours to Go, side by side
+
+Links are pinned: ours to a commit, Go to 1.24.3, amd64.
+
+| Ours | Go | What it is |
+|---|---|---|
+| [`Thread`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L184) | [`g`](https://github.com/golang/go/blob/go1.24.3/src/runtime/runtime2.go#L396) | A task: its stack, saved registers and state |
+| [`ThreadContext`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L204) | [`gobuf`](https://github.com/golang/go/blob/go1.24.3/src/runtime/runtime2.go#L298) | Saved registers. Go needs fewer: its callers save the rest |
+| [`State`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L177) | [`_Grunnable`](https://github.com/golang/go/blob/go1.24.3/src/runtime/runtime2.go#L42), [`_Grunning`](https://github.com/golang/go/blob/go1.24.3/src/runtime/runtime2.go#L47), [`_Gdead`](https://github.com/golang/go/blob/go1.24.3/src/runtime/runtime2.go#L74) | `Ready`, `Running`, `Available` |
+| none | [`_Gwaiting`](https://github.com/golang/go/blob/go1.24.3/src/runtime/runtime2.go#L62) | Parked until an event. We can only be `Ready` again at once |
+| [`Runtime::current`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L29) | [`m.curg`](https://github.com/golang/go/blob/go1.24.3/src/runtime/runtime2.go#L541) | The running task. Go has one per OS thread (`m`) |
+| [`spawn`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L107) | [`newproc1`](https://github.com/golang/go/blob/go1.24.3/src/runtime/proc.go#L5038) | Behind the `go` statement. Fakes a parked task, entry address included |
+| [`guard`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L135) | [`goexit`](https://github.com/golang/go/blob/go1.24.3/src/runtime/asm_amd64.s#L1699) | Planted return address: where a finished task lands |
+| [`thread_return`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L61) | [`gdestroy`](https://github.com/golang/go/blob/go1.24.3/src/runtime/proc.go#L4316) | Marks the task dead and frees it for reuse |
+| [`yield_thread`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L146) | [`Gosched`](https://github.com/golang/go/blob/go1.24.3/src/runtime/proc.go#L362) | Explicit yield: still runnable |
+| none | [`gopark`](https://github.com/golang/go/blob/go1.24.3/src/runtime/proc.go#L418) | The hidden yield in channels, mutexes, sleep and network I/O |
+| [`thread_yield`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L70) | [`schedule`](https://github.com/golang/go/blob/go1.24.3/src/runtime/proc.go#L3991), [`findRunnable`](https://github.com/golang/go/blob/go1.24.3/src/runtime/proc.go#L3274) | Picks the next task |
+| [`switch`](https://github.com/victor-prokhorov/async-prog-in-rust-book-examples/blob/d6ee90bcc14b37ac39b2a860eac1842e050b5fb5/go-style-green-threads/src/main.rs#L156) | [`mcall`](https://github.com/golang/go/blob/go1.24.3/src/runtime/asm_amd64.s#L429), [`gogo`](https://github.com/golang/go/blob/go1.24.3/src/runtime/asm_amd64.s#L410) | Saves, then loads. Go goes through a scheduler stack in between |
+| none | [`sysmon`](https://github.com/golang/go/blob/go1.24.3/src/runtime/proc.go#L6092), [`asyncPreempt`](https://github.com/golang/go/blob/go1.24.3/src/runtime/preempt_amd64.s#L7) | Spots tasks that run too long; saves all registers |
+
+Docs worth reading:
+
+- [`runtime/HACKING.md`](https://github.com/golang/go/blob/go1.24.3/src/runtime/HACKING.md): the Go team's own tour of `g`, `m`, `p` and the scheduler. Start here.
+- [`preempt.go`](https://github.com/golang/go/blob/go1.24.3/src/runtime/preempt.go): the opening comment explains how preemption works.
+- [`runtime` package](https://pkg.go.dev/runtime): [`Gosched`](https://pkg.go.dev/runtime#Gosched), [`Goexit`](https://pkg.go.dev/runtime#Goexit), [`GOMAXPROCS`](https://pkg.go.dev/runtime#GOMAXPROCS).
+- [Language spec, `go` statements](https://go.dev/ref/spec#Go_statements).
+- [Go 1.14 release notes](https://go.dev/doc/go1.14#runtime): the arrival of asynchronous preemption.
