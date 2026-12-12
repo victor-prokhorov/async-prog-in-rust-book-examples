@@ -3,6 +3,8 @@ use std::arch::naked_asm;
 fn main() {
 }
 
+static mut RUNTIME: usize = 0;
+
 pub struct Runtime {
 	threads: Vec<Thread>,
 	current: usize,		// index of the running thread
@@ -21,6 +23,12 @@ impl Runtime {
 		Self {
 			threads,
 			current: 0,
+		}
+	}
+
+	pub fn yolo_init(&self) {
+		unsafe {
+			RUNTIME = self as *const Runtime as usize;
 		}
 	}
 }
