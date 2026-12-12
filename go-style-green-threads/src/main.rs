@@ -3,6 +3,23 @@ use std::arch::naked_asm;
 use std::ptr::write;
 
 fn main() {
+        let mut runtime = Runtime::new();
+        runtime.yolo_init();                         // stores the address, runtime must not move after this
+        runtime.spawn(|| {
+                println!("from within the thread A");
+                for i in 0..3 {
+                        println!("thread A: {i}");
+                        yield_thread();
+                }
+        });
+        runtime.spawn(|| {
+                println!("from within the thread B");
+                for i in 0..5 {
+                        println!("thread B: {i}");
+                        yield_thread();
+                }
+        });
+        runtime.run();
 }
 
 static mut RUNTIME: usize = 0;
@@ -35,12 +52,14 @@ impl Runtime {
 	}
 
 	pub fn run(&mut self) -> ! {
+                println!("starting the runtime");
 		while self.thread_yield() {}
+                println!("runtime loop over");
 		std::process::exit(0);
 	}
 
-	fn thread_return(&mut self) {
-                println!("spawned function finished");
+	fn thread_return(&mut self) {                                           // finishing
+                println!("spawned function finished, thread return");
                 if self.current != 0 {                                           // base thread must stay
                         self.threads[self.current].state = State::Available;
                         self.thread_yield();
@@ -48,7 +67,7 @@ impl Runtime {
 	}
 
         #[inline(never)]
-        fn thread_yield(&mut self) -> bool {
+        fn thread_yield(&mut self) -> bool {                                    // parking
                 let mut pos = self.current;
                 while self.threads[pos].state != State::Ready {
                         pos += 1;
@@ -67,6 +86,7 @@ impl Runtime {
                 self.threads[pos].state = State::Running;
                 let old_pos = self.current;
                 self.current = pos;
+                println!("switching from thread at position {old_pos} to thread at position {pos}");
                 unsafe {
                         let old: *mut ThreadContext = &mut self.threads[old_pos].ctx;
                         let new: *const ThreadContext = &self.threads[pos].ctx;
@@ -76,7 +96,7 @@ impl Runtime {
                                 in("rsi") new,
                                 clobber_abi("C"),       // https://doc.rust-lang.org/reference/inline-assembly.html#abi-clobbers
                                                         // clobbered registers on x86-64 architecture with C ABI:
-                                                        // ax, cx, dx, r[8-11], xmm[0-31], mm[0-7], k[0-7], st([0-7]), tmm[0-7]
+                                                        // ax, cx, dx, si, di, r[8-11], xmm[0-31], mm[0-7], k[0-7], st([0-7]), tmm[0-7]
                         );
                 }
                 self.threads.len() > 0          // just to make sure the code is not optimized away,
@@ -84,12 +104,15 @@ impl Runtime {
                                                 // also keeping this on linux for now
         }
 
-        pub fn spawn(&mut self, f: fn()) {
-                let available = self
+        pub fn spawn(&mut self, f: fn()) { // prepare thread
+                println!("spawning the thread");
+                let (i, available) = self
                         .threads
                         .iter_mut()
-                        .find(|t| t.state == State::Available)
+                        .enumerate()
+                        .find(|(_, t)| t.state == State::Available)
                         .expect("no available thread");
+                println!("found available thread at {i}");
                 let stack_len = available.stack.len();
                 unsafe {
                         // move the pointer to the end of the stack
@@ -99,8 +122,8 @@ impl Runtime {
                         //
                         // the ABI expects rsp to be 8 bytes off a 16-byte boundary when a function starts
                         //
-                        write(s_ptr.offset(-16) as *mut u64, guard as u64);
-                        write(s_ptr.offset(-24) as *mut u64, skip as u64);
+                        write(s_ptr.offset(-16) as *mut u64, guard as *const () as u64);
+                        write(s_ptr.offset(-24) as *mut u64, skip as *const () as u64);
                         write(s_ptr.offset(-32) as *mut u64, f as u64);
                         available.ctx.rsp = s_ptr.offset(-32) as u64;
 
@@ -109,9 +132,46 @@ impl Runtime {
         }
 }
 
-fn guard() {}
+fn guard() {
+        unsafe {
+                (*(RUNTIME as *mut Runtime)).thread_return();
+        }
+}
 
-fn skip() {}
+#[unsafe(naked)]
+unsafe extern "C" fn skip() {
+        naked_asm!("ret")
+}
+
+fn yield_thread() {
+        unsafe {
+                (*(RUNTIME as *mut Runtime)).thread_yield();
+        }
+}
+
+// rdi: old context (save to), rsi: new context (load from)
+// offsets must match the ThreadContext field order
+#[unsafe(naked)]
+#[unsafe(no_mangle)]
+unsafe extern "C" fn switch() {                // run the thread
+        naked_asm!(
+                "mov [rdi + 0x00], rsp",
+                "mov [rdi + 0x08], r15",
+                "mov [rdi + 0x10], r14",
+                "mov [rdi + 0x18], r13",
+                "mov [rdi + 0x20], r12",
+                "mov [rdi + 0x28], rbx",
+                "mov [rdi + 0x30], rbp",
+                "mov rsp, [rsi + 0x00]",
+                "mov r15, [rsi + 0x08]",
+                "mov r14, [rsi + 0x10]",
+                "mov r13, [rsi + 0x18]",
+                "mov r12, [rsi + 0x20]",
+                "mov rbx, [rsi + 0x28]",
+                "mov rbp, [rsi + 0x30]",
+                "ret",                          // pops the address from the new stack and jumps to it
+        );
+}
 
 #[derive(PartialEq, Eq)]
 enum State {
@@ -120,7 +180,7 @@ enum State {
 	Ready,
 }
 
-// aka Fiber aka Green Thread aka Stackful Coroutine etc.
+// aka Fiber aka Green Thread aka Stackful Coroutine
 struct Thread {
 	stack: Vec<u8>,
 	ctx: ThreadContext,
@@ -142,12 +202,12 @@ impl Thread {
 #[repr(C)]
 #[derive(Debug, Default)]
 struct ThreadContext {
-	rsp: u64,	// top of the current stack pointer
+	rsp: u64,	// saved stack pointer: where this thread's stack ended when it was parked
 	r15: u64,
 	r14: u64,
-	r13: u64,	// the rest is general purpose
+	r13: u64,	// all other registers are general purpose, they're callee-saved
 	r12: u64,
 	rbx: u64,
-	rbp: u64,	// base/frame pointer to the start of the current stack
+	rbp: u64,	// base/frame pointer to the start of the current function's stack frame
 }
 
