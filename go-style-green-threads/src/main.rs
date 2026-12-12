@@ -22,12 +22,12 @@ struct Thread {
 }
 
 struct ThreadContext {
-	rsp: u64,
+	rsp: u64,	// top of the current stack pointer
 	r15: u64,
 	r14: u64,
-	r13: u64,
+	r13: u64,	// the rest is general purpose
 	r12: u64,
 	rbx: u64,
-	rbp: u64,
+	rbp: u64,	// base/frame pointer to the start of the current stack
 }
 
