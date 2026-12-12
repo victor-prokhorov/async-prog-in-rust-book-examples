@@ -6,11 +6,13 @@ No crates. No runtime. Just the syscalls tokio stands on.
 - **`raw-syscall/`**: `write(2)` without libc, in four registers and one `syscall`. x86_64 Linux.
 - **`event-queue/`**: epoll from scratch, shaped like mio. `Poll` wraps `epoll_wait`, `Registry` wraps `epoll_ctl`, and the token travels in `data.u64`.
 - **`stack-switch/`**: the seed of a green thread. Point `rsp` at a heap buffer, `ret` into a function nobody called. x86_64 System V.
+- **`go-style-green-threads/`**: the runtime around that switch. `spawn`, yield and a round-robin scheduler, all on one OS thread. x86_64 System V.
 
 ```sh
 cargo run --manifest-path raw-syscall/Cargo.toml
 cargo run --manifest-path event-queue/Cargo.toml   # needs delayserver on :8080
 cargo run --manifest-path stack-switch/Cargo.toml  # spins forever: Ctrl-C
+cargo run --manifest-path go-style-green-threads/Cargo.toml
 ```
 
 [`delayserver`](https://github.com/PacktPublishing/Asynchronous-Programming-in-Rust/tree/main/delayserver) lives in the book's repo: `cargo install --path delayserver && delayserver`.
@@ -102,3 +104,34 @@ asm!("mov rsp, [{0}]", "ret", in(reg) &ctx, options(noreturn));          // §2,
 **§8 Stackful or stackless, and why Rust chose the second.** This is stackful: each task owns a stack and can suspend at any call depth. An `async fn` is stackless: it compiles to a state machine that holds only what lives across an `.await`, and it can suspend only there. Stackful gives you ordinary-looking code and no function colouring, but costs a stack per task and needs a runtime. Rust had green threads and removed them before 1.0 for that reason. Either way, one blocking call stalls every task on that OS thread. So a runtime needs both halves: a way to pause a task, and epoll to know when to wake it.
 
 **In one line:** a thread is a stack plus registers, so switching means saving the callee-saved ones, swapping `rsp` and letting `ret` pick up where the other thread left off. Rust async gets the same pause from a state machine, without the stack.
+
+## Green threads: ours and Go's
+
+Both are stackful: each task owns a stack and can pause at any call depth. The difference is who decides when.
+
+```rust
+// ours: cooperative
+runtime.spawn(|| loop {});          // never yields: every other thread starves
+runtime.spawn(|| loop {
+    work();
+    yield_thread();                 // the only way to let others run
+});
+```
+
+```go
+// Go: preemptive
+runtime.GOMAXPROCS(1)               // one OS thread running Go code, like ours
+go func() { for {} }()              // never yields: interrupted anyway
+time.Sleep(time.Millisecond)        // parks main, no explicit yield
+fmt.Println("still alive")          // prints
+```
+
+A goroutine stops running in three ways:
+
+1. **It blocks** on a channel, a mutex, a sleep or network I/O. The runtime parks it and runs another. Same idea as `yield_thread()`, hidden in the standard library.
+2. **It calls a function.** The compiler puts a stack check at the start of most functions, and the runtime uses it to ask for a switch.
+3. **It runs for more than about 10 ms.** Since Go 1.14, the runtime sends a signal to its OS thread (`SIGURG` on Unix), and the handler forces the switch. Before that, a loop with no calls could hang the program.
+
+That third way has a price. Our yield is a function call, so `switch` saves only the callee-saved registers. A signal can land between almost any two instructions, so Go has to save them all.
+
+Rust async is cooperative too: a task can pause only at an `.await`, so a long loop without one blocks its OS thread.
