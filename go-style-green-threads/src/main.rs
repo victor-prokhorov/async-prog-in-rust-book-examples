@@ -59,7 +59,7 @@ impl Runtime {
 	}
 
 	fn thread_return(&mut self) {                                           // finishing
-                println!("spawned function finished, thread return");
+                println!("spawned function finished the workload, thread returning");
                 if self.current != 0 {                                           // base thread must stay
                         self.threads[self.current].state = State::Available;
                         self.thread_yield();
@@ -126,18 +126,20 @@ impl Runtime {
                         write(s_ptr.offset(-24) as *mut u64, skip as *const () as u64);
                         write(s_ptr.offset(-32) as *mut u64, f as u64);
                         available.ctx.rsp = s_ptr.offset(-32) as u64;
-
                 }
                 available.state = State::Ready;
         }
 }
 
+// `f` ends up here (via `skip`): its return address was planted by `spawn`
+// sticking with the author name here, i would have picked `thread_exit`
 fn guard() {
         unsafe {
                 (*(RUNTIME as *mut Runtime)).thread_return();
         }
 }
 
+// pops 8 bytes so that `guard` starts with the right stack alignment
 #[unsafe(naked)]
 unsafe extern "C" fn skip() {
         naked_asm!("ret")
