@@ -1,5 +1,8 @@
 # Async Rust, one layer down
 
+<details>
+<summary><h2>Intro</h2></summary>
+
 Worked examples from *Asynchronous Programming in Rust* (Carl Fredrik Samson).
 No crates. No runtime. Just the syscalls tokio stands on.
 
@@ -17,7 +20,10 @@ cargo run --manifest-path go-style-green-threads/Cargo.toml
 
 [`delayserver`](https://github.com/PacktPublishing/Asynchronous-Programming-in-Rust/tree/main/delayserver) lives in the book's repo: `cargo install --path delayserver && delayserver`.
 
-## The epoll contract
+</details>
+
+<details>
+<summary><h2>The epoll contract</h2></summary>
 
 mio, and so tokio, registers everything edge-triggered. Every clause is there for a reason:
 break one without knowing why and you ship a hang, a leak or a heap overflow.
@@ -66,11 +72,12 @@ loop {
 
 **§7 The ABI is byte-exact.** `epoll_event` is `packed` on x86_64 only: 12 bytes there, 16 on aarch64. Pack it on aarch64 and the kernel writes 16-byte entries into 12-byte slots. You get garbage tokens, and once more than ¾ of the capacity fills, a heap overflow. `data` is 8 bytes the kernel hands back untouched: store a token, and read back the union field you wrote. A pointer works too, and tokio's token is one, but then the state must outlive every pending event. On a negative return, read errno before anything else runs, `println!` included.
 
-## In one line
+**In one line:** register non-blocking fds with a token, sleep in `epoll_wait`, retry `EINTR`, map tokens to state and drain to `WouldBlock`. Trust no event: each one is a hint that may come twice, late, or from a ghost.
 
-Register non-blocking fds with a token, sleep in `epoll_wait`, retry `EINTR`, map tokens to state and drain to `WouldBlock`. Trust no event: each one is a hint that may come twice, late, or from a ghost.
+</details>
 
-## The stack switch: what gets you fired for not knowing
+<details>
+<summary><h2>The stack switch: what gets you fired for not knowing</h2></summary>
 
 Two instructions, and you have the core of every green thread runtime. This is what you're expected to know
 before anyone lets you touch one.
@@ -105,7 +112,10 @@ asm!("mov rsp, [{0}]", "ret", in(reg) &ctx, options(noreturn));          // §2,
 
 **In one line:** a thread is a stack plus registers, so switching means saving the callee-saved ones, swapping `rsp` and letting `ret` pick up where the other thread left off. Rust async gets the same pause from a state machine, without the stack.
 
-## Switching green threads
+</details>
+
+<details>
+<summary><h2>Switching green threads: worked example</h2></summary>
 
 `thread_yield` passes two pointers to `switch`: the old context in `rdi`, the new one in `rsi`. `switch` saves the CPU's registers through the first, loads them through the second, and `ret` lands in the other thread.
 
@@ -113,7 +123,10 @@ It handles only seven registers, because the ABI splits the work. `clobber_abi("
 
 ![thread_yield passes the old context in rdi and the new one in rsi. switch saves the registers, loads the new ones and returns into the new thread.](go-style-green-threads/switch.svg)
 
-## Green threads: ours and Go's
+</details>
+
+<details>
+<summary><h2>Green threads: ours and Go's</h2></summary>
 
 Both are stackful: each task owns a stack and can pause at any call depth. The difference is who decides when.
 
@@ -144,7 +157,8 @@ The signal has a price. Our yield is a function call, so `switch` saves only the
 
 Rust async is cooperative too: a task can pause only at an `.await`, so a long loop without one blocks its OS thread.
 
-### Ours to Go, side by side
+<details>
+<summary><h3>Ours to Go, side by side</h3></summary>
 
 Links are pinned: ours to a commit, Go to 1.24.3, amd64.
 
@@ -171,3 +185,7 @@ Docs worth reading:
 - [`runtime` package](https://pkg.go.dev/runtime): [`Gosched`](https://pkg.go.dev/runtime#Gosched), [`Goexit`](https://pkg.go.dev/runtime#Goexit), [`GOMAXPROCS`](https://pkg.go.dev/runtime#GOMAXPROCS).
 - [Language spec, `go` statements](https://go.dev/ref/spec#Go_statements).
 - [Go 1.14 release notes](https://go.dev/doc/go1.14#runtime): the arrival of asynchronous preemption.
+
+</details>
+
+</details>
