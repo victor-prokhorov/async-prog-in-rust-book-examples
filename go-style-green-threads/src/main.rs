@@ -5,7 +5,24 @@ fn main() {
 
 pub struct Runtime {
 	threads: Vec<Thread>,
-	current: usize,
+	current: usize,		// index of the running thread
+}
+
+const MAX_THREADS: usize = 4;
+
+impl Runtime {
+	pub fn new() -> Self {
+		let mut base_thread = Thread::new();
+		base_thread.state = State::Running;
+		let mut threads = vec![base_thread];
+		let mut available_threads: Vec<Thread>
+			= (1..MAX_THREADS).map(|_| Thread::new()).collect();
+		threads.append(&mut available_threads);
+		Self {
+			threads,
+			current: 0,
+		}
+	}
 }
 
 enum State {
