@@ -21,6 +21,20 @@ struct Thread {
 	state: State,
 }
 
+const STACK_SIZE: usize = 1024 * 1024 * 2;
+
+impl Thread {
+	fn new() -> Self {
+		Self {
+			stack: vec![0; STACK_SIZE],
+			ctx: ThreadContext::default(),
+			state: State::Available,
+		}
+	}
+}
+
+#[repr(C)]
+#[derive(Debug, Default)]
 struct ThreadContext {
 	rsp: u64,	// top of the current stack pointer
 	r15: u64,
