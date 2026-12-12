@@ -105,6 +105,14 @@ asm!("mov rsp, [{0}]", "ret", in(reg) &ctx, options(noreturn));          // §2,
 
 **In one line:** a thread is a stack plus registers, so switching means saving the callee-saved ones, swapping `rsp` and letting `ret` pick up where the other thread left off. Rust async gets the same pause from a state machine, without the stack.
 
+## Switching green threads
+
+`thread_yield` passes two pointers to `switch`: the old context in `rdi`, the new one in `rsi`. `switch` saves the CPU's registers through the first, loads them through the second, and `ret` lands in the other thread.
+
+It handles only seven registers, because the ABI splits the work. `clobber_abi("C")` tells the compiler which ones the call destroys, and `ThreadContext` holds the ones `switch` must give back.
+
+![thread_yield passes the old context in rdi and the new one in rsi. switch saves the registers, loads the new ones and returns into the new thread.](go-style-green-threads/switch.svg)
+
 ## Green threads: ours and Go's
 
 Both are stackful: each task owns a stack and can pause at any call depth. The difference is who decides when.

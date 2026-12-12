@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1130" width="1200" height="1130" role="img" aria-label="thread_yield passes the old context in rdi and the new one in rsi; switch saves the CPU registers through rdi, loads them through rsi, then ret jumps into the new thread">
+<defs><marker id="o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b35900"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5cc4"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1130" rx="0" fill="#fff" stroke="#fff" stroke-width="1.5"/>
+<text x="40" y="44" fill="#1f2328" font-size="24" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">How thread_yield hands two pointers to switch</text>
+<text x="40" y="70" fill="#59636e" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Example: the base thread (position 0) yields to thread A (position 1)</text>
+<circle cx="52" cy="105" r="12" fill="#1f2328"/>
+<text x="52" y="110" fill="#fff" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">1</text>
+<text x="72" y="110" fill="#1f2328" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Rust: thread_yield fills the registers</text>
+<rect x="40" y="122" width="430" height="270" rx="8" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="60" y="156" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">let old = &amp;mut self.threads[0].ctx;</text>
+<text x="60" y="182" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">let new = &amp;self.threads[1].ctx;</text>
+<text x="60" y="226" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">asm!(</text>
+<text x="60" y="252" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    &quot;call switch&quot;,</text>
+<rect x="88" y="264" width="170" height="26" rx="4" fill="#fff1e0" stroke="#fff1e0" stroke-width="1.5"/>
+<text x="60" y="282" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    in(&quot;rdi&quot;) old,</text>
+<rect x="88" y="308" width="170" height="26" rx="4" fill="#e3f0ff" stroke="#e3f0ff" stroke-width="1.5"/>
+<text x="60" y="326" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    in(&quot;rsi&quot;) new,</text>
+<text x="60" y="354" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    clobber_abi(&quot;C&quot;),</text>
+<text x="60" y="378" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">);</text>
+<text x="600" y="110" fill="#1f2328" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">CPU argument registers</text>
+<rect x="530" y="216" width="180" height="60" rx="8" fill="#fff1e0" stroke="#b35900" stroke-width="1.5"/>
+<text x="546" y="240" fill="#b35900" font-size="17" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rdi</text>
+<text x="694" y="240" fill="#59636e" font-size="13" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="end" xml:space="preserve">1st argument</text>
+<text x="546" y="263" fill="#b35900" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">&amp;threads[0].ctx</text>
+<rect x="530" y="302" width="180" height="60" rx="8" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.5"/>
+<text x="546" y="326" fill="#0b5cc4" font-size="17" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rsi</text>
+<text x="694" y="326" fill="#59636e" font-size="13" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="end" xml:space="preserve">2nd argument</text>
+<text x="546" y="349" fill="#0b5cc4" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">&amp;threads[1].ctx</text>
+<path d="M262 277 H500 V246 H520" fill="none" stroke="#b35900" stroke-width="2.5" marker-end="url(#o)"/>
+<path d="M262 321 H500 V332 H520" fill="none" stroke="#0b5cc4" stroke-width="2.5" marker-end="url(#b)"/>
+<text x="770" y="110" fill="#1f2328" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Assembly: switch uses them as addresses</text>
+<rect x="770" y="122" width="390" height="270" rx="8" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
+<rect x="780" y="132" width="370" height="100" rx="6" fill="#fff1e0" stroke="#fff1e0" stroke-width="1.5"/>
+<rect x="780" y="240" width="370" height="100" rx="6" fill="#e3f0ff" stroke="#e3f0ff" stroke-width="1.5"/>
+<text x="794" y="156" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">mov [rdi + 0x00], rsp</text>
+<text x="794" y="180" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">mov [rdi + 0x08], r15</text>
+<text x="794" y="204" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">...            rbp at 0x30</text>
+<text x="794" y="264" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">mov rsp, [rsi + 0x00]</text>
+<text x="794" y="288" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">mov r15, [rsi + 0x08]</text>
+<text x="794" y="312" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">...            rbp at 0x30</text>
+<text x="794" y="370" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">ret</text>
+<text x="1136" y="156" fill="#b35900" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="end" xml:space="preserve">save old</text>
+<text x="1136" y="264" fill="#0b5cc4" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="end" xml:space="preserve">load new</text>
+<text x="840" y="370" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">pops an address from the new stack</text>
+<path d="M712 246 H740 V182 H768" fill="none" stroke="#b35900" stroke-width="2.5" marker-end="url(#o)"/>
+<path d="M712 332 H740 V290 H768" fill="none" stroke="#0b5cc4" stroke-width="2.5" marker-end="url(#b)"/>
+<text x="40" y="462" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">threads[0].ctx</text>
+<text x="340" y="462" fill="#b35900" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="end" xml:space="preserve">rdi points here</text>
+<rect x="40" y="474" width="300" height="32" rx="0" fill="#fff1e0" stroke="#b35900" stroke-width="1.2"/>
+<text x="54" y="495" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x00</text>
+<text x="130" y="495" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rsp</text>
+<rect x="40" y="506" width="300" height="32" rx="0" fill="#fff1e0" stroke="#b35900" stroke-width="1.2"/>
+<text x="54" y="527" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x08</text>
+<text x="130" y="527" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r15</text>
+<rect x="40" y="538" width="300" height="32" rx="0" fill="#fff1e0" stroke="#b35900" stroke-width="1.2"/>
+<text x="54" y="559" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x10</text>
+<text x="130" y="559" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r14</text>
+<rect x="40" y="570" width="300" height="32" rx="0" fill="#fff1e0" stroke="#b35900" stroke-width="1.2"/>
+<text x="54" y="591" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x18</text>
+<text x="130" y="591" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r13</text>
+<rect x="40" y="602" width="300" height="32" rx="0" fill="#fff1e0" stroke="#b35900" stroke-width="1.2"/>
+<text x="54" y="623" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x20</text>
+<text x="130" y="623" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r12</text>
+<rect x="40" y="634" width="300" height="32" rx="0" fill="#fff1e0" stroke="#b35900" stroke-width="1.2"/>
+<text x="54" y="655" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x28</text>
+<text x="130" y="655" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rbx</text>
+<rect x="40" y="666" width="300" height="32" rx="0" fill="#fff1e0" stroke="#b35900" stroke-width="1.2"/>
+<text x="54" y="687" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x30</text>
+<text x="130" y="687" fill="#b35900" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rbp</text>
+<text x="40" y="720" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">parked: rsp leads back into thread_yield</text>
+<text x="450" y="462" fill="#59636e" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve"></text>
+<rect x="450" y="474" width="300" height="32" rx="0" fill="#f6f8fa" stroke="#59636e" stroke-width="1.2"/>
+<text x="600" y="495" fill="#59636e" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rsp</text>
+<rect x="450" y="506" width="300" height="32" rx="0" fill="#f6f8fa" stroke="#59636e" stroke-width="1.2"/>
+<text x="600" y="527" fill="#59636e" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r15</text>
+<rect x="450" y="538" width="300" height="32" rx="0" fill="#f6f8fa" stroke="#59636e" stroke-width="1.2"/>
+<text x="600" y="559" fill="#59636e" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r14</text>
+<rect x="450" y="570" width="300" height="32" rx="0" fill="#f6f8fa" stroke="#59636e" stroke-width="1.2"/>
+<text x="600" y="591" fill="#59636e" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r13</text>
+<rect x="450" y="602" width="300" height="32" rx="0" fill="#f6f8fa" stroke="#59636e" stroke-width="1.2"/>
+<text x="600" y="623" fill="#59636e" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r12</text>
+<rect x="450" y="634" width="300" height="32" rx="0" fill="#f6f8fa" stroke="#59636e" stroke-width="1.2"/>
+<text x="600" y="655" fill="#59636e" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rbx</text>
+<rect x="450" y="666" width="300" height="32" rx="0" fill="#f6f8fa" stroke="#59636e" stroke-width="1.2"/>
+<text x="600" y="687" fill="#59636e" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rbp</text>
+<text x="450" y="720" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the real registers, shared by all threads</text>
+<text x="600" y="462" fill="#1f2328" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">CPU callee-saved registers</text>
+<text x="860" y="462" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">threads[1].ctx</text>
+<text x="1160" y="462" fill="#0b5cc4" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="end" xml:space="preserve">rsi points here</text>
+<rect x="860" y="474" width="300" height="32" rx="0" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.2"/>
+<text x="874" y="495" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x00</text>
+<text x="950" y="495" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rsp</text>
+<rect x="860" y="506" width="300" height="32" rx="0" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.2"/>
+<text x="874" y="527" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x08</text>
+<text x="950" y="527" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r15</text>
+<rect x="860" y="538" width="300" height="32" rx="0" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.2"/>
+<text x="874" y="559" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x10</text>
+<text x="950" y="559" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r14</text>
+<rect x="860" y="570" width="300" height="32" rx="0" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.2"/>
+<text x="874" y="591" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x18</text>
+<text x="950" y="591" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r13</text>
+<rect x="860" y="602" width="300" height="32" rx="0" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.2"/>
+<text x="874" y="623" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x20</text>
+<text x="950" y="623" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">r12</text>
+<rect x="860" y="634" width="300" height="32" rx="0" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.2"/>
+<text x="874" y="655" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x28</text>
+<text x="950" y="655" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rbx</text>
+<rect x="860" y="666" width="300" height="32" rx="0" fill="#e3f0ff" stroke="#0b5cc4" stroke-width="1.2"/>
+<text x="874" y="687" fill="#59636e" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">+0x30</text>
+<text x="950" y="687" fill="#0b5cc4" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">rbp</text>
+<text x="860" y="720" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">running: rsp led to f, or to its last yield</text>
+<line x1="446" y1="586.0" x2="352" y2="586.0" stroke="#b35900" stroke-width="3" marker-end="url(#o)"/>
+<line x1="856" y1="586.0" x2="762" y2="586.0" stroke="#0b5cc4" stroke-width="3" marker-end="url(#b)"/>
+<circle cx="395" cy="544.0" r="12" fill="#b35900"/>
+<text x="395" y="549.0" fill="#fff" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">2</text>
+<text x="395" y="572.0" fill="#b35900" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">save</text>
+<circle cx="805" cy="544.0" r="12" fill="#0b5cc4"/>
+<text x="805" y="549.0" fill="#fff" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">3</text>
+<text x="805" y="572.0" fill="#0b5cc4" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">load</text>
+<rect x="40" y="768" width="1120" height="52" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+<circle cx="66" cy="794" r="12" fill="#1f2328"/>
+<text x="66" y="799" fill="#fff" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">4</text>
+<text x="88" y="799" fill="#1f2328" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">ret</text>
+<text x="122" y="799" fill="#1f2328" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">rsp now points into the stack of thread A, so ret pops an address from there and thread A runs.</text>
+<text x="40" y="878" fill="#1f2328" font-size="19" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Who keeps which register safe? The System V ABI splits them in two groups</text>
+<rect x="40" y="898" width="548" height="206" rx="8" fill="#fff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="58" y="926" fill="#1a7f37" font-size="16" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Caller-saved: a called function may overwrite them</text>
+<rect x="58" y="940" width="45" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="80.5" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rax</text>
+<rect x="110" y="940" width="45" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="132.5" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rcx</text>
+<rect x="162" y="940" width="45" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="184.5" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rdx</text>
+<rect x="214" y="940" width="45" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="236.5" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rsi</text>
+<rect x="266" y="940" width="45" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="288.5" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rdi</text>
+<rect x="318" y="940" width="72" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="354.0" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r8-r11</text>
+<rect x="397" y="940" width="90" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="442.0" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">xmm, ...</text>
+<text x="58" y="1000" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Declared by</text>
+<text x="160" y="1000" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">clobber_abi(&quot;C&quot;) in thread_yield</text>
+<text x="58" y="1028" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Saved by</text>
+<text x="160" y="1028" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the compiler, before the asm block, if still needed</text>
+<text x="58" y="1056" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Saved where</text>
+<text x="160" y="1056" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">on the thread&#x27;s own stack</text>
+<text x="58" y="1084" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">In switch</text>
+<text x="160" y="1084" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">nothing to do</text>
+<rect x="612" y="898" width="548" height="206" rx="8" fill="#fff" stroke="#7a3fc0" stroke-width="1.5"/>
+<text x="630" y="926" fill="#7a3fc0" font-size="16" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Callee-saved: a called function must give them back</text>
+<rect x="630" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
+<text x="652.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rsp</text>
+<rect x="682" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
+<text x="704.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r15</text>
+<rect x="734" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
+<text x="756.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r14</text>
+<rect x="786" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
+<text x="808.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r13</text>
+<rect x="838" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
+<text x="860.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">r12</text>
+<rect x="890" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
+<text x="912.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rbx</text>
+<rect x="942" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
+<text x="964.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rbp</text>
+<text x="630" y="1000" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Declared by</text>
+<text x="732" y="1000" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the fields of ThreadContext</text>
+<text x="630" y="1028" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Saved by</text>
+<text x="732" y="1028" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">switch, because here switch is the called function</text>
+<text x="630" y="1056" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Saved where</text>
+<text x="732" y="1056" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">in threads[..].ctx</text>
+<text x="630" y="1084" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Offsets</text>
+<text x="732" y="1084" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">field order x 8 bytes, fixed by #[repr(C)]</text>
+</svg>
