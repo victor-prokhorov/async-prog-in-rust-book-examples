@@ -19,12 +19,12 @@ cargo run --manifest-path go-style-green-threads/Cargo.toml
 
 ## The epoll contract
 
-mio, and so tokio, registers everything edge-triggered. None of this is optional:
-break a clause and you ship a hang, a leak or a heap overflow.
+mio, and so tokio, registers everything edge-triggered. Every clause is there for a reason:
+break one without knowing why and you ship a hang, a leak or a heap overflow.
 
 ```rust
 // unsafe elided
-let epfd = epoll_create1(EPOLL_CLOEXEC);                   // just an fd: Drop closes it
+let epfd = epoll_create1(EPOLL_CLOEXEC);                   // just an fd: yours to close
 sock.set_nonblocking(true)?;                               // §2
 let mut ev = epoll_event { events: EPOLLIN | EPOLLET, data: epoll_data { u64: token } };
 epoll_ctl(epfd, EPOLL_CTL_ADD, sock.as_raw_fd(), &mut ev); // §3
@@ -54,17 +54,17 @@ loop {
 
 **§1 Readiness, not completion.** epoll tells you that you *can* read without blocking. The read is still yours. (io_uring and IOCP tell you the read is *done*.) The kernel keeps the interest list, so you pay per ready fd, not per watched fd. Regular files get `EPERM` because disk has no readiness. That's why `tokio::fs` runs on a thread pool, and it's the gap io_uring fills.
 
-**§2 Edge-triggered: drain until `WouldBlock`, on non-blocking fds.** Level reports a state. Edge reports an arrival. Leftover bytes never fire again; only new bytes do. If the peer is waiting for your reply, no new bytes are coming, and you deadlock. A blocking fd hangs on the final read, the one that should have returned `WouldBlock`.
+**§2 Edge-triggered: drain until `WouldBlock`, on non-blocking fds.** Level reports a state. Edge reports an arrival. Leftover bytes don't fire again on their own: it takes a new arrival, bytes or a FIN, or an `EPOLL_CTL_MOD`, which checks readiness again. If the peer is waiting for your reply, no new bytes are coming, and you deadlock. A blocking fd hangs on the final read, the one that should have returned `WouldBlock`. On a stream, a short read also means drained, and tokio stops there. But it can hide a FIN that was already queued, so ask for `EPOLLRDHUP` too, as mio does.
 
 **§3 Registration is race-free.** If you add an fd that is already readable, it fires at once, in edge mode too. Writing the request first and registering after loses nothing.
 
 **§4 `EINTR` is weather, not an error.** A caught signal makes `epoll_wait` fail with `EINTR`, and so does Ctrl-Z followed by `fg`. Loop. `read` has the same contract: on `Interrupted`, retry. In edge mode, a `break` leaves bytes behind until new ones arrive, which may be never.
 
-**§5 Events are hints.** They can be spurious, duplicated or stale. Data and FIN are separate wakeups, so a stream gets one event or two depending on timing, and your handlers must be idempotent. `EPOLLHUP` and `EPOLLERR` arrive whether you asked for them or not. `EPOLLRDHUP` reports the FIN without a read.
+**§5 Events are hints.** They can be spurious, duplicated or stale. Each arrival, data or FIN, is its own wakeup, and arrivals merge if you are slow to wait. The number of events depends on timing, so your handlers must be idempotent. `EPOLLHUP` and `EPOLLERR` arrive whether you asked for them or not. `EPOLLRDHUP` reports the FIN without a read.
 
-**§6 `EPOLL_CTL_DEL`, then `close`.** epoll tracks the open file *description*, not the fd number. While a `dup` or a `fork` child keeps the description alive, `close` deregisters nothing, and events keep arriving for an fd you already closed.
+**§6 `EPOLL_CTL_DEL`, then `close`.** epoll keys a registration on the pair: fd number and open file *description*. Without a `DEL`, it lives as long as the description. While a `dup` or a `fork` child keeps that alive, `close` deregisters nothing, and events keep arriving for an fd you already closed. Too late for `DEL` then: the closed number gets `EBADF`.
 
-**§7 The ABI is byte-exact.** `epoll_event` is `packed` on x86_64 only: 12 bytes there, 16 on aarch64. Pack it on aarch64 and the kernel writes 16-byte entries into 12-byte slots. You get garbage tokens, and once more than ¾ of the capacity fills, a heap overflow. `data` is 8 bytes the kernel never reads: store a token, not a pointer, and read back the union field you wrote. On a negative return, read errno before anything else runs, `println!` included.
+**§7 The ABI is byte-exact.** `epoll_event` is `packed` on x86_64 only: 12 bytes there, 16 on aarch64. Pack it on aarch64 and the kernel writes 16-byte entries into 12-byte slots. You get garbage tokens, and once more than ¾ of the capacity fills, a heap overflow. `data` is 8 bytes the kernel hands back untouched: store a token, and read back the union field you wrote. A pointer works too, and tokio's token is one, but then the state must outlive every pending event. On a negative return, read errno before anything else runs, `println!` included.
 
 ## In one line
 
@@ -87,21 +87,21 @@ let ctx = ThreadContext { rsp: entry_ptr };
 asm!("mov rsp, [{0}]", "ret", in(reg) &ctx, options(noreturn));          // §2, §4, §7
 ```
 
-**§1 A thread is a stack and a set of registers.** Nothing more. `rip` says what runs next, `rsp` says where its stack is. Save them and the thread is paused; load them and it resumes. `ThreadContext` only needs `rsp`, because the next `rip` is waiting on the stack. The kernel does the same thing to switch OS threads. Doing it yourself skips the syscall and the scheduler.
+**§1 A thread is a stack and a set of registers.** That's all a switch has to swap. `rip` says what runs next, `rsp` says where its stack is. Save them and the thread is paused; load them and it resumes. `ThreadContext` only needs `rsp`, because the next `rip` is waiting on the stack. The kernel does the same thing to switch OS threads. Doing it yourself skips the syscall and the scheduler. But an OS thread also has an ID, a signal mask and thread-local storage, and your switch swaps none of them. Green threads on one OS thread share every `thread_local!`, and a lock that checks the thread ID, like the one on `stderr`, lets them all in.
 
 **§2 The stack grows down, `call` pushes, `ret` pops.** `push` subtracts 8 from `rsp`, then writes. `call` pushes the return address and jumps. `ret` is the reverse: `rip = [rsp]`, then `rsp += 8`. It never checks that a `call` happened, so plant an address and `ret` takes you there. That's how you start a thread. It's also how return-oriented exploits work, and why CPUs grew shadow stacks.
 
 **§3 The ABI is a contract between functions, not a CPU rule.** On x86_64 System V, `rsp` is a multiple of 16 before a `call`, so `rsp % 16 == 8` on function entry. The compiler relies on it to place SSE values with `movaps`, which faults on a misaligned address. The CPU itself doesn't mind a misaligned `push` or `ret`, so a broken stack can run for a long time before it crashes.
 
-**§4 Caller-saved, callee-saved.** A function may trash `rax`, `rcx`, `rdx`, `rsi`, `rdi`, `r8` to `r11` and every `xmm`. It must give back `rbx`, `rbp`, `r12` to `r15` and `rsp`. A cooperative switch looks like a function call, so the compiler has already spilled the first group and you save only the second. That's why a green thread switch is cheap. Preemption can strike between any two instructions, so it must save everything. This example never comes back, so it saves nothing.
+**§4 Caller-saved, callee-saved.** A function may trash `rax`, `rcx`, `rdx`, `rsi`, `rdi`, `r8` to `r11` and every `xmm`. It must give back `rbx`, `rbp`, `r12` to `r15`, `rsp`, and the one everybody forgets: the floating-point control state, meaning the `MXCSR` control bits and the x87 control word. A cooperative switch looks like a function call, so the compiler has already moved what it still needs out of the first group, to the stack or into the second, and you save only the second. That's why a green thread switch is cheap. Preemption can strike between any two instructions, so it must save everything. This example never comes back, so it saves nothing.
 
-**§5 A stack is just memory; the safety around it is the OS's.** OS thread stacks are `mmap`ed, get physical pages only when touched, and end in a guard page that turns overflow into a fault. A `Vec` has no guard page: overflow lands in the next allocation, in silence. Size is the classic trade-off. Rust threads get 2 MiB by default, goroutines start at 2 KiB and grow.
+**§5 A stack is just memory; the safety around it is the OS's.** OS thread stacks are `mmap`ed, get physical pages only when touched, and end in a guard page that turns overflow into a fault. A `Vec` has no guard page: overflow runs into whatever sits below it, in silence. Size is the classic trade-off. Rust threads get 2 MiB by default, goroutines start at 2 KiB, more once the GC has seen bigger stacks, and grow.
 
 **§6 A live stack can't move.** It's full of absolute addresses into itself: saved frame pointers, references to locals. Go can copy a stack because its compiler tracks every pointer into it. rustc doesn't, so the buffer stays put until the thread is done. `Pin` exists for the same reason: a future can hold references into itself.
 
 **§7 The compiler can't see inside `asm!`.** It believes what you declare. `noreturn` promises that control never comes back. `extern "C"` fixes the calling convention, because Rust's own is unspecified. `repr(C)` fixes the field order, because the assembly reads `[ctx + offset]`. `-> !` says `hello` has no caller to return to: its `ret` would pop zeros and jump to address 0.
 
-**§8 Stackful or stackless, and why Rust chose the second.** This is stackful: each task owns a stack and can suspend at any call depth. An `async fn` is stackless: it compiles to a state machine that holds only what lives across an `.await`, and it can suspend only there. Stackful gives you ordinary-looking code and no function colouring, but costs a stack per task and needs a runtime. Rust had green threads and removed them before 1.0 for that reason. Either way, one blocking call stalls every task on that OS thread. So a runtime needs both halves: a way to pause a task, and epoll to know when to wake it.
+**§8 Stackful or stackless, and why Rust chose the second.** This is stackful: each task owns a stack and can suspend at any call depth. An `async fn` is stackless: it compiles to a state machine that holds only what lives across an `.await`, and it can suspend only there. Stackful gives you ordinary-looking code and no function colouring, but costs a stack per task and needs a runtime. Rust had green threads and removed them before 1.0 for that reason. Here and in Rust async, one blocking call stalls every task on that OS thread. Go moves the others to another OS thread. Either way, a runtime needs both halves: a way to pause a task, and epoll to know when to wake it.
 
 **In one line:** a thread is a stack plus registers, so switching means saving the callee-saved ones, swapping `rsp` and letting `ret` pick up where the other thread left off. Rust async gets the same pause from a state machine, without the stack.
 
@@ -109,7 +109,7 @@ asm!("mov rsp, [{0}]", "ret", in(reg) &ctx, options(noreturn));          // §2,
 
 `thread_yield` passes two pointers to `switch`: the old context in `rdi`, the new one in `rsi`. `switch` saves the CPU's registers through the first, loads them through the second, and `ret` lands in the other thread.
 
-It handles only seven registers, because the ABI splits the work. `clobber_abi("C")` tells the compiler which ones the call destroys, and `ThreadContext` holds the ones `switch` must give back.
+It handles only seven registers, because the ABI splits the work. `clobber_abi("C")` tells the compiler which ones the call destroys, and `ThreadContext` holds the general-purpose ones `switch` must give back. The floating-point control state is callee-saved too. `switch` skips it, which is safe only while no thread changes it.
 
 ![thread_yield passes the old context in rdi and the new one in rsi. switch saves the registers, loads the new ones and returns into the new thread.](go-style-green-threads/switch.svg)
 
@@ -136,11 +136,11 @@ fmt.Println("still alive")          // prints
 
 A goroutine stops running in three ways:
 
-1. **It blocks** on a channel, a mutex, a sleep or network I/O. The runtime parks it and runs another. Same idea as `yield_thread()`, hidden in the standard library.
-2. **It calls a function.** The compiler puts a stack check at the start of most functions, and the runtime uses it to ask for a switch.
-3. **It runs for more than about 10 ms.** Since Go 1.14, the runtime sends a signal to its OS thread (`SIGURG` on Unix), and the handler forces the switch. Before that, a loop with no calls could hang the program.
+1. **It stops itself.** It blocks on a channel, a mutex, a sleep or network I/O, and the runtime parks it and runs another. Same idea as `yield_thread()`, hidden in the standard library. Or it calls `runtime.Gosched()`, which is `yield_thread()` in the open.
+2. **It blocks in a syscall**, such as a file read. Its OS thread blocks with it, and the runtime moves the other goroutines to another thread.
+3. **The runtime stops it**, after about 10 ms or when the GC needs a pause. One request, two deliveries. The compiler puts a stack check at the start of most functions, and the runtime rigs it so the next call switches instead. Since Go 1.14, it also sends a signal to the OS thread (`SIGURG` on Unix), and the handler forces the switch. Before that, a loop with no calls could hang the program.
 
-That third way has a price. Our yield is a function call, so `switch` saves only the callee-saved registers. A signal can land between almost any two instructions, so Go has to save them all.
+The signal has a price. Our yield is a function call, so `switch` saves only the callee-saved registers. A signal can land between almost any two instructions, so Go has to save them all.
 
 Rust async is cooperative too: a task can pause only at an `.await`, so a long loop without one blocks its OS thread.
 

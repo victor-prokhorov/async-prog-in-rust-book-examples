@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1130" width="1200" height="1130" role="img" aria-label="thread_yield passes the old context in rdi and the new one in rsi; switch saves the CPU registers through rdi, loads them through rsi, then ret jumps into the new thread">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1158" width="1200" height="1158" role="img" aria-label="thread_yield passes the old context in rdi and the new one in rsi; switch saves the CPU registers through rdi, loads them through rsi, then ret jumps into the new thread">
 <defs><marker id="o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b35900"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5cc4"/></marker></defs>
-<rect x="0" y="0" width="1200" height="1130" rx="0" fill="#fff" stroke="#fff" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="1158" rx="0" fill="#fff" stroke="#fff" stroke-width="1.5"/>
 <text x="40" y="44" fill="#1f2328" font-size="24" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">How thread_yield hands two pointers to switch</text>
 <text x="40" y="70" fill="#59636e" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Example: the base thread (position 0) yields to thread A (position 1)</text>
 <circle cx="52" cy="105" r="12" fill="#1f2328"/>
 <text x="52" y="110" fill="#fff" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">1</text>
 <text x="72" y="110" fill="#1f2328" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Rust: thread_yield fills the registers</text>
 <rect x="40" y="122" width="430" height="270" rx="8" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
-<text x="60" y="156" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">let old = &amp;mut self.threads[0].ctx;</text>
-<text x="60" y="182" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">let new = &amp;self.threads[1].ctx;</text>
+<text x="60" y="156" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">let old: *mut _ = &amp;mut self.threads[0].ctx;</text>
+<text x="60" y="182" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">let new: *const _ = &amp;self.threads[1].ctx;</text>
 <text x="60" y="226" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">asm!(</text>
 <text x="60" y="252" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    &quot;call switch&quot;,</text>
 <rect x="88" y="264" width="170" height="26" rx="4" fill="#fff1e0" stroke="#fff1e0" stroke-width="1.5"/>
@@ -123,7 +123,7 @@
 <text x="88" y="799" fill="#1f2328" font-size="15" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">ret</text>
 <text x="122" y="799" fill="#1f2328" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">rsp now points into the stack of thread A, so ret pops an address from there and thread A runs.</text>
 <text x="40" y="878" fill="#1f2328" font-size="19" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Who keeps which register safe? The System V ABI splits them in two groups</text>
-<rect x="40" y="898" width="548" height="206" rx="8" fill="#fff" stroke="#1a7f37" stroke-width="1.5"/>
+<rect x="40" y="898" width="548" height="234" rx="8" fill="#fff" stroke="#1a7f37" stroke-width="1.5"/>
 <text x="58" y="926" fill="#1a7f37" font-size="16" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Caller-saved: a called function may overwrite them</text>
 <rect x="58" y="940" width="45" height="30" rx="5" fill="#e6f6ea" stroke="#1a7f37" stroke-width="1.2"/>
 <text x="80.5" y="960" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rax</text>
@@ -144,10 +144,10 @@
 <text x="58" y="1028" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Saved by</text>
 <text x="160" y="1028" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the compiler, before the asm block, if still needed</text>
 <text x="58" y="1056" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Saved where</text>
-<text x="160" y="1056" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">on the thread&#x27;s own stack</text>
+<text x="160" y="1056" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">on the thread&#x27;s own stack, or in a callee-saved register</text>
 <text x="58" y="1084" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">In switch</text>
 <text x="160" y="1084" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">nothing to do</text>
-<rect x="612" y="898" width="548" height="206" rx="8" fill="#fff" stroke="#7a3fc0" stroke-width="1.5"/>
+<rect x="612" y="898" width="548" height="234" rx="8" fill="#fff" stroke="#7a3fc0" stroke-width="1.5"/>
 <text x="630" y="926" fill="#7a3fc0" font-size="16" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Callee-saved: a called function must give them back</text>
 <rect x="630" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
 <text x="652.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rsp</text>
@@ -163,6 +163,8 @@
 <text x="912.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rbx</text>
 <rect x="942" y="940" width="45" height="30" rx="5" fill="#f3ebff" stroke="#7a3fc0" stroke-width="1.2"/>
 <text x="964.5" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">rbp</text>
+<rect x="994" y="940" width="148" height="30" rx="5" fill="#fff" stroke="#7a3fc0" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="1068.0" y="960" fill="#7a3fc0" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">mxcsr, x87 cw</text>
 <text x="630" y="1000" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Declared by</text>
 <text x="732" y="1000" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the fields of ThreadContext</text>
 <text x="630" y="1028" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Saved by</text>
@@ -171,4 +173,6 @@
 <text x="732" y="1056" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">in threads[..].ctx</text>
 <text x="630" y="1084" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Offsets</text>
 <text x="732" y="1084" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">field order x 8 bytes, fixed by #[repr(C)]</text>
+<text x="630" y="1112" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Left out</text>
+<text x="732" y="1112" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the floating-point control state (dashed)</text>
 </svg>
