@@ -189,3 +189,28 @@ Docs worth reading:
 </details>
 
 </details>
+
+<details>
+<summary><h2>A mental model of an async runtime</h2></summary>
+
+![The executor thread polls a future. When its IO would block, a waker is registered with the reactor thread. The reactor is polled, and when the event occurs it wakes the future, which is polled again.](https://media.tweedegolf.nl/images/executor-reactor-schematic.png)
+
+Source: [Building an async runtime with mio](https://tweedegolf.nl/en/blog/114/building-an-async-runtime-with-mio/), Tweede golf.
+
+**Worked example.** `sock` is already connected, non-blocking and registered with epoll under token 7. `poll` is the executor asking a future; `epoll_wait` is the reactor asking the kernel.
+
+![One task reads one socket. On the first poll the read returns WouldBlock, the future stores its waker in the reactor and returns Pending. The reactor waits in epoll_wait, and when the bytes arrive it calls wake, which queues the task again. On the second poll the read returns 5 bytes and the task returns Ready.](async-runtime.svg)
+
+**In the real code.** The reactor is a job, not necessarily a thread. In tokio, one idle worker at a time becomes the reactor and sleeps in `epoll_wait` itself. Links are pinned to tokio 1.54.1 and mio 1.2.5.
+
+| Step | Code |
+|---|---|
+| Executor: take the next task and run it | [`worker.rs`](https://github.com/tokio-rs/tokio/blob/tokio-1.54.1/tokio/src/runtime/scheduler/multi_thread/worker.rs#L593-L600) |
+| Nothing to run, nothing to steal: park | [`worker.rs`](https://github.com/tokio-rs/tokio/blob/tokio-1.54.1/tokio/src/runtime/scheduler/multi_thread/worker.rs#L614-L620) |
+| Same thread, if it gets the lock, drives the reactor. The other idle workers just sleep | [`park.rs`](https://github.com/tokio-rs/tokio/blob/tokio-1.54.1/tokio/src/runtime/scheduler/multi_thread/park.rs#L143-L148) |
+| Reactor: wait for events | [`driver.rs`](https://github.com/tokio-rs/tokio/blob/tokio-1.54.1/tokio/src/runtime/io/driver.rs#L199), down to [`epoll_wait` in mio](https://github.com/tokio-rs/mio/blob/v1.2.5/src/sys/unix/selector/epoll.rs#L63) |
+| From token to waker: `io.wake(ready)` | [`driver.rs`](https://github.com/tokio-rs/tokio/blob/tokio-1.54.1/tokio/src/runtime/io/driver.rs#L353-L361) |
+
+The single-threaded runtime does it all in one loop: [`block_on`](https://github.com/tokio-rs/tokio/blob/tokio-1.54.1/tokio/src/runtime/scheduler/current_thread/mod.rs#L825-L882).
+
+</details>

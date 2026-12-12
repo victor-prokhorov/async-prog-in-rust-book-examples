@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 2056" width="1200" height="2056" role="img" aria-label="One task reads one socket. First poll: read returns WouldBlock, the waker is stored in the reactor, the task returns Pending. The reactor waits in epoll_wait; when bytes arrive it wakes the task. Second poll: read returns 5 bytes and the task returns Ready.">
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b5cc4"/></marker><marker id="o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b35900"/></marker><marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker></defs>
+<rect width="1200" height="2056" fill="#fff"/>
+<text x="40" y="44" fill="#1f2328" font-size="24" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">One task reads one socket</text>
+<text x="40" y="70" fill="#59636e" font-size="15" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">The bytes are late, so the task pauses at .await and the thread stays free</text>
+<rect x="40" y="92" width="1120" height="176" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+<rect x="54" y="153" width="500" height="24" rx="4" fill="#fff1e0" stroke="#fff1e0" stroke-width="1.5"/>
+<text x="62" y="122" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">async fn hello(mut sock: TcpStream) {</text>
+<text x="62" y="146" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    let mut buf = [0; 5];</text>
+<text x="62" y="170" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    let n = sock.read(&amp;mut buf).await.unwrap();</text>
+<text x="62" y="194" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    println!(&quot;{n} bytes&quot;);</text>
+<text x="62" y="218" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">}</text>
+<text x="62" y="242" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">spawn(hello(sock));</text>
+<text x="610" y="146" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">so calling it runs nothing: it only builds that Future</text>
+<text x="590" y="122" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">←  expands to</text>
+<text x="698" y="122" fill="#1f2328" font-size="13.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">fn hello(sock: TcpStream) -&gt; impl Future&lt;Output = ()&gt;</text>
+<text x="590" y="218" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">←  returns nothing, (), so its last poll gives Poll::Ready(())</text>
+<text x="590" y="170" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">←  the only place this task can pause</text>
+<text x="590" y="242" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">←  Future becomes a Task, in the ready queue</text>
+<rect x="40" y="284" width="1120" height="214" rx="8" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="62" y="312" fill="#59636e" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="700" text-anchor="start" xml:space="preserve">THE WORDS</text>
+<text x="62" y="340" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Future</text>
+<text x="170" y="340" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">a value that may not be ready yet; inert until polled</text>
+<text x="62" y="367" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">.await</text>
+<text x="170" y="367" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">not ready? pause here, let the thread do other work</text>
+<text x="62" y="394" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Task</text>
+<text x="170" y="394" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">a future handed to the runtime with spawn</text>
+<text x="62" y="421" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">poll</text>
+<text x="170" y="421" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">&quot;can you get further?&quot;  Ready(value) or Pending</text>
+<text x="62" y="448" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Executor</text>
+<text x="170" y="448" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the loop that polls tasks</text>
+<text x="62" y="475" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Ready queue</text>
+<text x="170" y="475" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the tasks worth polling now</text>
+<text x="610" y="340" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Waker</text>
+<text x="718" y="340" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">a button: puts one task back in the ready queue</text>
+<text x="610" y="367" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">cx</text>
+<text x="718" y="367" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the Context: how poll hands the waker to the future</text>
+<text x="610" y="394" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Reactor</text>
+<text x="718" y="394" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">waits for IO, then presses the right waker</text>
+<text x="610" y="421" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">epoll</text>
+<text x="718" y="421" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the kernel tells us which sockets are ready</text>
+<text x="610" y="448" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">Token</text>
+<text x="718" y="448" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">the number we gave a socket, here 7</text>
+<text x="610" y="475" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="start" xml:space="preserve">WouldBlock</text>
+<text x="718" y="475" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">&quot;nothing to read yet&quot;, instead of blocking</text>
+<g transform="translate(0 236)">
+<rect x="20" y="376" width="1160" height="322" rx="8" fill="#eef6ff" stroke="#eef6ff" stroke-width="1.5"/>
+<rect x="20" y="710" width="1160" height="278" rx="8" fill="#fff8ef" stroke="#fff8ef" stroke-width="1.5"/>
+<rect x="20" y="1000" width="1160" height="274" rx="8" fill="#effaf1" stroke="#effaf1" stroke-width="1.5"/>
+<path d="M160 350V1264" stroke="#afb8c1" stroke-width="1.5" stroke-dasharray="3 4"/>
+<path d="M460 350V1264" stroke="#afb8c1" stroke-width="1.5" stroke-dasharray="3 4"/>
+<path d="M760 350V1264" stroke="#afb8c1" stroke-width="1.5" stroke-dasharray="3 4"/>
+<path d="M1060 350V1264" stroke="#afb8c1" stroke-width="1.5" stroke-dasharray="3 4"/>
+<rect x="32" y="385" width="172.2" height="20" rx="0" fill="#eef6ff" stroke="#eef6ff" stroke-width="1.5"/>
+<text x="36" y="400" fill="#0b5cc4" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="700" text-anchor="start" xml:space="preserve">FIRST POLL: NOT READY</text>
+<rect x="32" y="719" width="328.0" height="20" rx="0" fill="#fff8ef" stroke="#fff8ef" stroke-width="1.5"/>
+<text x="36" y="734" fill="#b35900" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="700" text-anchor="start" xml:space="preserve">WAITING: NO THREAD IS STUCK ON THIS TASK</text>
+<rect x="32" y="1009" width="147.6" height="20" rx="0" fill="#effaf1" stroke="#effaf1" stroke-width="1.5"/>
+<text x="36" y="1024" fill="#1a7f37" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="700" text-anchor="start" xml:space="preserve">SECOND POLL: READY</text>
+<rect x="60" y="290" width="200" height="60" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="160" y="315" fill="#1f2328" font-size="17" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Executor</text>
+<text x="160" y="337" fill="#59636e" font-size="13" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">polls ready tasks</text>
+<rect x="360" y="290" width="200" height="60" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="460" y="315" fill="#1f2328" font-size="17" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Task</text>
+<text x="460" y="337" fill="#59636e" font-size="13" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">owns the Future</text>
+<rect x="660" y="290" width="200" height="60" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="760" y="315" fill="#1f2328" font-size="17" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Reactor</text>
+<text x="760" y="337" fill="#59636e" font-size="13" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">maps tokens to wakers</text>
+<rect x="960" y="290" width="200" height="60" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1060" y="315" fill="#1f2328" font-size="17" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Kernel</text>
+<text x="1060" y="337" fill="#59636e" font-size="13" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">epoll and sockets</text>
+<rect x="454" y="448" width="12" height="230" rx="2" fill="#fff" stroke="#0b5cc4" stroke-width="1.5"/>
+<rect x="454" y="1072" width="12" height="182" rx="2" fill="#fff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="178" y="430" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">takes it from the ready queue</text>
+<path d="M168 474H452" stroke="#0b5cc4" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<circle cx="194" cy="457" r="11" fill="#0b5cc4"/>
+<text x="194" y="461.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">1</text>
+<text x="213" y="462" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">poll(cx)</text>
+<text x="478" y="500" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">runs to .await</text>
+<text x="178" y="496" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">cx carries a waker the executor</text>
+<text x="178" y="515" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">just made for this task</text>
+<path d="M468 548H1052" stroke="#0b5cc4" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<circle cx="494" cy="531" r="11" fill="#0b5cc4"/>
+<text x="494" y="535.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">2</text>
+<text x="513" y="536" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">read(sock)</text>
+<path d="M1052 594H468" stroke="#0b5cc4" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#b)"/>
+<circle cx="494" cy="577" r="11" fill="#0b5cc4"/>
+<text x="494" y="581.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">3</text>
+<text x="513" y="582" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">WouldBlock</text>
+<path d="M468 640H752" stroke="#0b5cc4" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<circle cx="494" cy="623" r="11" fill="#0b5cc4"/>
+<text x="494" y="627.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">4</text>
+<text x="513" y="628" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">7 → cx.waker().clone()</text>
+<path d="M452 676H168" stroke="#0b5cc4" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#b)"/>
+<circle cx="194" cy="659" r="11" fill="#0b5cc4"/>
+<text x="194" y="663.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">5</text>
+<text x="213" y="664" fill="#0b5cc4" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">Poll::Pending</text>
+<text x="178" y="760" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">runs other tasks,</text>
+<text x="178" y="779" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">or sleeps</text>
+<path d="M768 786H1052" stroke="#b35900" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<circle cx="794" cy="769" r="11" fill="#b35900"/>
+<text x="794" y="773.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">6</text>
+<text x="813" y="774" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">epoll_wait()</text>
+<text x="744" y="780" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="end" xml:space="preserve">one call waits for</text>
+<text x="744" y="799" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="end" xml:space="preserve">all the sockets at once</text>
+<text x="1044" y="812" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="end" xml:space="preserve">a packet arrives from the peer,</text>
+<text x="1044" y="831" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="end" xml:space="preserve">TCP puts 5 bytes in sock&#x27;s buffer,</text>
+<text x="1044" y="850" fill="#1f2328" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="end" xml:space="preserve">so sock is now readable</text>
+<path d="M1052 904H768" stroke="#b35900" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#o)"/>
+<circle cx="794" cy="887" r="11" fill="#b35900"/>
+<text x="794" y="891.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">7</text>
+<text x="813" y="892" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">token 7 is ready</text>
+<path d="M752 960H168" stroke="#b35900" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<circle cx="494" cy="943" r="11" fill="#b35900"/>
+<text x="494" y="947.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">8</text>
+<text x="513" y="948" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">waker.wake()</text>
+<text x="178" y="940" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">task is queued again</text>
+<path d="M168 1084H452" stroke="#1a7f37" stroke-width="2" fill="none" marker-end="url(#g)"/>
+<circle cx="194" cy="1067" r="11" fill="#1a7f37"/>
+<text x="194" y="1071.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">9</text>
+<text x="213" y="1072" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">poll(cx)</text>
+<text x="478" y="1110" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">resumes at .await</text>
+<path d="M468 1158H1052" stroke="#1a7f37" stroke-width="2" fill="none" marker-end="url(#g)"/>
+<circle cx="494" cy="1141" r="11" fill="#1a7f37"/>
+<text x="494" y="1145.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">10</text>
+<text x="513" y="1146" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">read(sock)</text>
+<path d="M1052 1204H468" stroke="#1a7f37" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#g)"/>
+<circle cx="494" cy="1187" r="11" fill="#1a7f37"/>
+<text x="494" y="1191.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">11</text>
+<text x="513" y="1192" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">5 bytes, sock → buf</text>
+<path d="M452 1250H168" stroke="#1a7f37" stroke-width="2" fill="none" stroke-dasharray="7 5" marker-end="url(#g)"/>
+<circle cx="194" cy="1233" r="11" fill="#1a7f37"/>
+<text x="194" y="1237.5" fill="#fff" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">12</text>
+<text x="213" y="1238" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="start" xml:space="preserve">Poll::Ready(())</text>
+<text x="478" y="1228" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">read is Ready(Ok(5)), so n = 5</text>
+<text x="178" y="1206" fill="#59636e" font-size="14" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">hello is done, it returned ()</text>
+</g>
+<rect x="20" y="1532" width="1160" height="242" rx="8" fill="#f6f8fa" stroke="#f6f8fa" stroke-width="1.5"/>
+<text x="36" y="1556" fill="#59636e" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="700" text-anchor="start" xml:space="preserve">TWO QUEUES, AND TOKIO USES BOTH</text>
+<rect x="40" y="1576" width="100" height="86" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="90.0" y="1624" fill="#1f2328" font-size="15.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Kernel</text>
+<rect x="184" y="1576" width="246" height="86" rx="8" fill="#fff" stroke="#b35900" stroke-width="1.5"/>
+<text x="307.0" y="1602" fill="#1f2328" font-size="15.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Event queue</text>
+<text x="307.0" y="1624" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">sockets that are ready: 7</text>
+<text x="307.0" y="1644" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">epoll, through mio</text>
+<rect x="540" y="1576" width="130" height="86" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="605.0" y="1602" fill="#1f2328" font-size="15.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Reactor</text>
+<text x="605.0" y="1624" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">7 → waker</text>
+<rect x="764" y="1576" width="246" height="86" rx="8" fill="#fff" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="887.0" y="1602" fill="#1f2328" font-size="15.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Ready queue</text>
+<text x="887.0" y="1624" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">tasks worth polling: hello</text>
+<text x="887.0" y="1644" fill="#59636e" font-size="13.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="middle" xml:space="preserve">tokio&#x27;s scheduler</text>
+<rect x="1054" y="1576" width="106" height="86" rx="8" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="1107.0" y="1624" fill="#1f2328" font-size="15.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="600" text-anchor="middle" xml:space="preserve">Executor</text>
+<path d="M144 1619H180" stroke="#b35900" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<path d="M434 1619H536" stroke="#b35900" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<text x="482.0" y="1609" fill="#b35900" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">epoll_wait</text>
+<path d="M674 1619H760" stroke="#1a7f37" stroke-width="2" fill="none" marker-end="url(#g)"/>
+<text x="714.0" y="1609" fill="#1a7f37" font-size="13" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="600" text-anchor="middle" xml:space="preserve">wake()</text>
+<path d="M1014 1619H1050" stroke="#1a7f37" stroke-width="2" fill="none" marker-end="url(#g)"/>
+<text x="40" y="1694" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Why two? epoll knows sockets, not tasks. The waker is the link: it remembers which task was waiting.</text>
+<text x="40" y="1720" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">Channels and locks wake tasks too, with no socket. They all end up in the same ready queue (for a single-threaded runtime).</text>
+<text x="40" y="1746" fill="#1f2328" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">On a single-threaded runtime, a wake from another thread also writes to an eventfd, which makes epoll_wait return.</text>
+<g transform="translate(0 26)">
+<rect x="20" y="1768" width="1160" height="242" rx="8" fill="#f6f8fa" stroke="#f6f8fa" stroke-width="1.5"/>
+<text x="36" y="1792" fill="#59636e" font-size="12.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="700" text-anchor="start" xml:space="preserve">ONE THREAD CAN DO BOTH JOBS: A TOKIO WORKER, SIMPLIFIED</text>
+<rect x="40" y="1808" width="1120" height="186" rx="8" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
+<text x="62" y="1831" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">loop {</text>
+<text x="62" y="1852" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    while let Some(task) = ready_queue.pop() {</text>
+<text x="590" y="1852" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">←  EXECUTOR: run the tasks that are ready</text>
+<text x="610" y="1873" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">tokio also checks epoll every 61 ticks, so busy tasks can&#x27;t starve IO</text>
+<text x="62" y="1873" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">        task.poll(cx);</text>
+<text x="62" y="1894" fill="#1a7f37" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    }</text>
+<text x="62" y="1915" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    for token in epoll_wait() {</text>
+<text x="590" y="1915" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">←  REACTOR: nothing left to run, so sleep until a socket, a timer or a wake</text>
+<text x="62" y="1936" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">        wakers[token].wake();</text>
+<text x="590" y="1936" fill="#59636e" font-size="14.5" font-family="system-ui,-apple-system,'Segoe UI','Noto Sans','DejaVu Sans',sans-serif" font-weight="400" text-anchor="start" xml:space="preserve">←  refills ready_queue, and the loop goes round</text>
+<text x="62" y="1957" fill="#b35900" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">    }</text>
+<text x="62" y="1978" fill="#1f2328" font-size="14.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-weight="400" text-anchor="start" xml:space="preserve">}</text>
+</g>
+</svg>
