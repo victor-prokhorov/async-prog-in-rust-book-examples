@@ -1,5 +1,6 @@
 use std::arch::asm;
 use std::arch::naked_asm;
+use std::ptr::write;
 
 fn main() {
 }
@@ -82,7 +83,35 @@ impl Runtime {
                                                 // mostly on windows the author says,
                                                 // also keeping this on linux for now
         }
+
+        pub fn spawn(&mut self, f: fn()) {
+                let available = self
+                        .threads
+                        .iter_mut()
+                        .find(|t| t.state == State::Available)
+                        .expect("no available thread");
+                let stack_len = available.stack.len();
+                unsafe {
+                        // move the pointer to the end of the stack
+                        let s_ptr = available.stack.as_mut_ptr().offset(stack_len as isize);
+                        // select 16 byte aligned stack start (top of the stack as it grows downwards)
+                        let s_ptr = (s_ptr as usize & !15) as *mut u8;
+                        //
+                        // the ABI expects rsp to be 8 bytes off a 16-byte boundary when a function starts
+                        //
+                        write(s_ptr.offset(-16) as *mut u64, guard as u64);
+                        write(s_ptr.offset(-24) as *mut u64, skip as u64);
+                        write(s_ptr.offset(-32) as *mut u64, f as u64);
+                        available.ctx.rsp = s_ptr.offset(-32) as u64;
+
+                }
+                available.state = State::Ready;
+        }
 }
+
+fn guard() {}
+
+fn skip() {}
 
 #[derive(PartialEq, Eq)]
 enum State {
